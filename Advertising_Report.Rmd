@@ -1,0 +1,280 @@
+---
+title: "LINEAR REGRESSION"
+author: "Fadilah"
+date: "2026-12-31"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+### Business Problem
+Can product sales be predicted from the company's advertising expenditure?
+
+### Main Task
+To investigate the data and develop a linear regression model to predict sales.
+
+#### Data Importation
+```{r}
+# we will be using the read_csv from the readr package because of its consistent nature
+library(readr)
+advert <- read_csv("Advertising.csv")
+```
+
+#### Data Exploration 
+```{r}
+summary(advert)
+```
+
+```{r}
+head(advert)
+```
+
+```{r}
+# checking for missing values
+any(is.na(advert))
+```
+
+```{r}
+# visualising the data to see how each variable relates to the other
+plot(advert)
+```
+#### Check for correlation
+
+```{r}
+cor(advert)
+```
+
+
+- TV is positively correlated with sales; 0.78222442
+- Radio also has a positive correlation with sales; 0.57622257
+- Newspaper has a relatively small positive correlation  with sales; 0.22829903
+- Radio and TV have an almsot zero correlation; 0.05480866
+- Same with TV  and newspaper, ad newspaper and radio
+
+
+#### Simple linear regression 
+```{r}
+#using TV as the predictor
+simp_regress <- lm(sales ~ TV, data = advert)
+summary(simp_regress)
+```
+- The p-value for TV tells us that it is statistically significant in predicting sales
+- The R-squared has the value 61%, telling us that the model explains 61% of the variation in sales
+- The overall p-value tells us the model is statistically significant.
+
+#### Findings
+- Increase in the money invested in TV advert had an incremental effect on the sales, as per the data given.
+- There is a positive association between TV expenditure and sales which could make it useful in the prediction of sales.
+
+
+#### Residual Diagnostics Plot
+- We want to see if the fitted points are scattered around zero; whether the residuals follow a normal distribution; whether the residual variance is approximately constant across fitted values; check observations with high leverage and large residuals.
+
+- The goal with residual diagnostics is to check if the assumptions of regression is violated or not.
+
+**For detecting violation of standard regression assumptions. The standard regression assumptions include the following about residuals/errors:**
+
+* The error has a normal distribution (normality assumption).
+* The errors have mean zero.
+* The errors have same but unknown variance (homoscedasticity assumption).
+* The error are independent of each other (independent errors assumption).
+
+
+**The plots**
+
+*Q-Q Plot: Graph for detecting violation of normality assumption. We want the points to approximately follow the diagonal reference line.*
+
+*Residual-Fitted Plot: To detect non-linearity(if points are spread around zero, approximately), unequal error variances(if the line is approximately straight), and outliers(if there are points away from the general pattern*
+
+*Scale-location: An approximately horizontal trend with relatively uniform spread is what we want*
+
+- The first plot shows the residuals follow an approximately linear pattern; the points are scattered mostly between -4 and 2
+- The Q-Q residuals plot show that the residual follow an approximate normal distribution
+- A significant portion of the points have low residual and low leverage
+
+```{r}
+par(mfrow = c(2, 2))
+plot(simp_regress)
+```
+
+#### Splitting Data
+```{r}
+set.seed(123)
+
+# we randomly select 80% of observations for training
+train_index <- sample(
+  1:nrow(advert),
+  size = 0.8 * nrow(advert)
+)
+
+# the training and testing datasets
+train_data <- advert[train_index, ]
+test_data <- advert[-train_index, ]
+```
+
+*training the model with the training data*
+
+```{r}
+model <- lm(sales ~ TV,
+            data = train_data)
+```
+
+*testing the model on the test data*
+```{r}
+predictions <- predict(model, newdata = test_data)
+```
+
+*comparing the prediction with the actual*
+```{r}
+results <- data.frame(
+  Actual = test_data$sales,
+  Predicted = predictions
+)
+
+head(results)
+```
+
+*to evaluate the performance of the model*
+```{r}
+# Mean Absolute Error
+MAE <- mean(abs(results$Actual - results$Predicted))
+
+# Root Mean Squared Error
+RMSE <- sqrt(mean((results$Actual - results$Predicted)^2))
+
+# R-squared on test data; 1 - (SSR/TSS)
+R2 <- 1 - sum((results$Actual - results$Predicted)^2) /
+  sum((results$Actual - mean(results$Actual))^2)
+
+MAE
+RMSE
+R2
+```
+
+*visualising the prediction and the actual*
+```{r}
+plot(results$Actual, results$Predicted,
+     xlab = "Actual Sales",
+     ylab = "Predicted Sales",
+     main = "Actual vs Predicted Sales")
+
+abline(0, 1, col = "red", lty = 2)
+```
+
+*comparing with the model performance on train data*
+```{r}
+# Training predictions
+train_predictions <- predict(model, newdata = train_data)
+
+# Training R-squared
+train_R2 <- summary(model)$r.squared
+
+# Training RMSE
+train_RMSE <- sqrt(mean((train_data$sales - train_predictions)^2))
+
+# training MAE
+train_MAE <- mean(abs(train_data$sales - train_predictions))
+
+train_R2
+train_RMSE
+train_MAE
+```
+
+
+#### Multiple Regression Model
+```{r}
+# we want to predict sales from the advertising channels
+multiple_regression <- lm(sales ~ TV + radio + newspaper, data = advert)
+```
+
+```{r}
+# to see what the model entails
+summary(multiple_regression)
+```
+- the independent variables are all statistically significant as per their p-values
+- the R-squared is 89.72%; the model explained 89% of the variation in the data
+
+#### Splitting Data
+```{r}
+set.seed(123)
+
+# we randomly select 80% of observations for training
+train_index <- sample(
+  1:nrow(advert),
+  size = 0.8 * nrow(advert)
+)
+
+# the training and testing datasets
+train_data <- advert[train_index, ]
+test_data <- advert[-train_index, ]
+```
+
+*training the model with the training data*
+
+```{r}
+model <- lm(sales ~ TV + radio + newspaper,
+            data = train_data)
+```
+
+*testing the model on the test data*
+```{r}
+predictions <- predict(model, newdata = test_data)
+```
+
+*comparing the prediction with the actual*
+```{r}
+results <- data.frame(
+  Actual = test_data$sales,
+  Predicted = predictions
+)
+
+head(results)
+```
+
+*to evaluate the performance of the model*
+```{r}
+# Mean Absolute Error
+MAE <- mean(abs(results$Actual - results$Predicted))
+
+# Root Mean Squared Error
+RMSE <- sqrt(mean((results$Actual - results$Predicted)^2))
+
+# R-squared on test data
+R2 <- 1 - sum((results$Actual - results$Predicted)^2) /
+  sum((results$Actual - mean(results$Actual))^2)
+
+MAE
+RMSE
+R2
+```
+
+*visualising the prediction and the actual*
+```{r}
+plot(results$Actual, results$Predicted,
+     xlab = "Actual Sales",
+     ylab = "Predicted Sales",
+     main = "Actual vs Predicted Sales")
+
+abline(0, 1, col = "red", lty = 2)
+```
+
+*comparing with the model performance on train data*
+```{r}
+# Training predictions
+train_predictions <- predict(model, newdata = train_data)
+
+# Training R-squared
+train_R2 <- summary(model)$r.squared
+
+# Training RMSE
+train_RMSE <- sqrt(mean((train_data$sales - train_predictions)^2))
+
+# training MAE
+train_MAE <- mean(abs(train_data$sales - train_predictions))
+
+train_R2
+train_RMSE
+train_MAE
+```
